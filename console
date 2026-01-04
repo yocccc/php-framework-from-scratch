@@ -1,0 +1,32 @@
+<?php
+
+spl_autoload_extensions('.php');
+spl_autoload_register(function ($class) {
+    $file = __DIR__ . '/' . str_replace('\\', '/', $class) . '.php';
+    // file_existsがないとcomposerでinstallしたやつ読もうとしてパスにファイル存在しないエラー
+    // LaravelならルートにApp名前空間を使ってそれで判別してるっぽい
+    if (file_exists($file)) {
+        require_once $file;
+    }
+});
+require 'vendor/autoload.php';
+
+$commands = include 'Commands/registry.php';
+
+$inputCommand = $argv[1];
+
+foreach ($commands as $commandClass) {
+    $alias = $commandClass::getAlias();
+
+    if ($inputCommand === $alias) {
+        if (in_array('--help', $argv)) {
+            fwrite(STDOUT, $commandClass::getHelp());
+        } else {
+            $command = new $commandClass();
+            $result = $command->execute();
+            exit($result);
+        }
+    }
+}
+
+fwrite(STDOUT, "Failed to run any commands\n");
